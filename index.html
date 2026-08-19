@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Dihub Music</title>
+    <style>
+        :root {
+            --bg-base: #121212;
+            --bg-surface: #181818;
+            --bg-highlight: #282828;
+            --accent-purple: #a855f7;
+            --text-main: #ffffff;
+            --text-sub: #b3b3b3;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: var(--bg-base); color: var(--text-main); font-family: sans-serif; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        
+        .app-container { display: flex; flex: 1; padding: 8px; gap: 8px; height: calc(100vh - 90px); }
+        .sidebar { width: 260px; background: var(--bg-surface); border-radius: 8px; padding: 20px; }
+        .main-content { flex: 1; background: linear-gradient(180deg, #2d153d 0%, var(--bg-base) 350px); border-radius: 8px; padding: 24px; overflow-y: auto; }
+        
+        .search-box { background: #242424; border-radius: 500px; padding: 10px 16px; width: 400px; display: flex; align-items: center; margin-bottom: 24px; }
+        .search-box input { background: none; border: none; outline: none; color: white; width: 100%; margin-left: 10px; font-size: 14px; }
+        
+        .track-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; border-radius: 6px; margin-bottom: 4px; }
+        .track-row:hover { background: var(--bg-highlight); }
+        .play-btn { background: var(--accent-purple); color: white; border: none; padding: 6px 16px; border-radius: 500px; font-weight: bold; cursor: pointer; }
+        
+        .player-bar { height: 90px; background: #000; border-top: 1px solid #282828; display: flex; align-items: center; padding: 0 24px; justify-content: space-between; }
+        audio { width: 50%; accent-color: var(--accent-purple); }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="sidebar">
+            <h3>🎵 Dihub Music</h3>
+            <p style="color:var(--text-sub); margin-top:15px; font-size:14px;">Сервер активен</p>
+        </div>
+        <div class="main-content">
+            <div class="search-box">
+                <span>🔍</span>
+                <input type="text" id="searchInput" placeholder="Введите исполнителя или трек..." oninput="serverSearch()">
+            </div>
+            <div id="results"></div>
+        </div>
+    </div>
+
+    <div class="player-bar">
+        <div id="nowPlaying" style="font-size: 14px;">Выберите трек</div>
+        <audio id="audioPlayer" controls></audio>
+        <div></div>
+    </div>
+
+    <script>
+        async function serverSearch() {
+            const query = document.getElementById('searchInput').value.trim();
+            const resultsDiv = document.getElementById('results');
+            
+            if (query.length < 2) {
+                resultsDiv.innerHTML = '';
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
+                const data = await res.json();
+
+                resultsDiv.innerHTML = '';
+                if (data.data && data.data.length > 0) {
+                    data.data.forEach(track => {
+                        const row = document.createElement('div');
+                        row.className ='track-row';
+                        row.innerHTML = `
+                            <div style="display:flex; align-items:center; gap:12px;">
+                                <img src="${track.album.cover_small}" width="40" height="40" style="border-radius:4px;">
+                                <div>
+                                    <div style="font-weight:500;">${track.title}</div>
+                                    <div style="font-size:12px; color:var(--text-sub);">${track.artist.name}</div>
+                                </div>
+                            </div>
+                            <button class="play-btn" onclick="playTrack('${track.preview}', '${track.title.replace(/'/g, "")}', '${track.artist.name.replace(/'/g, "")}')">Слушать</button>
+                        `;
+                        resultsDiv.appendChild(row);
+                    });
+                } else {
+                    resultsDiv.innerHTML = `<div style="color:var(--text-sub); padding:20px;">Ничего не найдено</div>`;
+                }
+            } catch (e) {
+                console.error("Ошибка связи с сервером:", e);
+            }
+        }
+
+        function playTrack(url, title, artist) {
+            const player = document.getElementById('audioPlayer');
+            document.getElementById('nowPlaying').innerHTML = `<b>${title}</b> — <span style="color:var(--text-sub);">${artist}</span>`;
+            player.src = url;
+            player.play();
+        }
+    </script>
+</body>
+</html>
